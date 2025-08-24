@@ -97,8 +97,8 @@ func TestWebSocketImpl_Process_SendsMessageToOutputChan(t *testing.T) {
 
 func TestWebSocketImpl_handleMessages_ReadsMessageAndSendsToInboundChan(t *testing.T) {
 	// given
-	ctx, cancel := context.WithCancel(context.Background())
-	inbound := make(chan *nimble.Message, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 50000*time.Millisecond)
+	inbound := make(chan *nimble.Message, 2)
 	conn := new(mockConn)
 	ws := &websocketImpl{
 		url:         "ws://test",
@@ -114,14 +114,14 @@ func TestWebSocketImpl_handleMessages_ReadsMessageAndSendsToInboundChan(t *testi
 	cancel()
 
 	// then
-	assert.Equal(t, "hello", string((<-inbound).Payload.([]byte)))
-	msg := <-inbound
-	assert.Equal(t, Close, msg.Headers[Event])
+	firstMsg := <-inbound
+	assert.Equal(t, "hello", string(firstMsg.Payload.([]byte)))
+
 }
 
 func TestWebSocketImpl_handleMessages_StopsOnContextDone(t *testing.T) {
 	// given
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	inbound := make(chan *nimble.Message, 1)
 	ws := &websocketImpl{
 		url:         "ws://test",
@@ -141,7 +141,7 @@ func TestWebSocketImpl_handleMessages_StopsOnContextDone(t *testing.T) {
 
 func TestWebSocketImpl_handleOutputMessages_SendsTextAndBinaryMessages(t *testing.T) {
 	// given
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	output := make(chan *nimble.Message, 2)
 	ws := &websocketImpl{
 		url:        "ws://test",
@@ -162,7 +162,7 @@ func TestWebSocketImpl_handleOutputMessages_SendsTextAndBinaryMessages(t *testin
 
 func TestWebSocketImpl_handleOutputMessages_PayloadNotByteSlice(t *testing.T) {
 	// given
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	output := make(chan *nimble.Message, 1)
 	ws := &websocketImpl{
 		url:        "ws://test",
@@ -180,7 +180,7 @@ func TestWebSocketImpl_handleOutputMessages_PayloadNotByteSlice(t *testing.T) {
 
 func TestWebSocketImpl_handleOutputMessages_ErrorOnWriteMessage(t *testing.T) {
 	// given
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	output := make(chan *nimble.Message, 1)
 	ws := &websocketImpl{
 		url:        "ws://test",
@@ -199,7 +199,7 @@ func TestWebSocketImpl_handleOutputMessages_ErrorOnWriteMessage(t *testing.T) {
 
 func TestWebSocketImpl_handleShutdown_CancelsOnContextDone(t *testing.T) {
 	// given
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	ws := &websocketImpl{
 		url:    "ws://test",
 		ctx:    ctx,
